@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use SpeechFactory, please cite the article below."
+type: software
+title: "SpeechFactory: Synthetic emotional speech for speech emotion recognition"
+authors:
+  - family-names: "Bellver-Soler"
+    given-names: "Jaime"
+  - family-names: "Guragain"
+    given-names: "Anmol"
+  - family-names: "Ramos-Varela"
+    given-names: "Samuel"
+  - family-names: "Córdoba"
+    given-names: "Ricardo"
+  - family-names: "D'Haro"
+    given-names: "Luis Fernando"
+license: MIT
+repository-code: "https://github.com/jaimebs2/SpeechFactory"
+url: "https://github.com/jaimebs2/SpeechFactory"
+preferred-citation:
+  type: article
+  title: "Speech emotion recognition using multimodal LLMs and quality-controlled TTS-based data augmentation for Iberian languages"
+  authors:
+    - family-names: "Bellver-Soler"
+      given-names: "Jaime"
+    - family-names: "Guragain"
+      given-names: "Anmol"
+    - family-names: "Ramos-Varela"
+      given-names: "Samuel"
+    - family-names: "Córdoba"
+      given-names: "Ricardo"
+    - family-names: "D'Haro"
+      given-names: "Luis Fernando"
+  journal: "Computer Speech & Language"
+  volume: 99
+  start: 101927
+  year: 2026
+  doi: "10.1016/j.csl.2025.101927"

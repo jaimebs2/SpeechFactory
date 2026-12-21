@@ -1,161 +1,95 @@
-# 🏭 SpeechFactory
+# SpeechFactory
 
-*A framework for synthesising multilingual emotional speech data for Speech Emotion Recognition (SER) research.*
+SpeechFactory provides translation, voice synthesis and quality evaluation scripts for speech emotion recognition research. Source corpora, third-party model weights and the full training workflow are outside this software deposit.
 
----
+## Research outputs
 
-## 📖 About
-SpeechFactory provides a reproducible pipeline to generate **synthetic, acoustically-rich emotional speech corpora** using Text-to-Speech (TTS) and automatic translation.  
-The current release focuses on the main languages of the Iberian Peninsula (Spanish, Catalan, Galician, Basque and Portuguese) but can be extended to any language supported by your chosen TTS system.
+- [Journal article](https://doi.org/10.1016/j.csl.2025.101927) — Speech emotion recognition using multimodal LLMs and quality-controlled TTS-based data augmentation for Iberian languages. *Computer Speech & Language* **99** (2026), 101927.
+- [MSP-MEA Spanish](https://huggingface.co/datasets/jaimebellver/SER-MSPMEA-Spanish) — synthetic Spanish audio. Obtain the original emotion annotations separately from [MSP-Podcast](https://ecs.utdallas.edu/research/researchlabs/msp-lab/MSP-Podcast.html). Match files by their basename without the extension. The synthetic audio alone does not include the labels required for scoring.
+- [Whisper-large-v3-SER](https://huggingface.co/jaimebellver/whisper-large-v3-SER/tree/main) — the combined IEMOCAP + MEA-Corpus checkpoint. It is one of the evaluators used by the pipeline.
 
-> **Why?** Public SER datasets are limited in size, language coverage and emotion balance. Synthetic data helps bridge this gap and improves cross-lingual SER generalisation, as shown in our accompanying paper:
->
-> > J. Bellver-Soler *et al.* "**Speech Emotion Recognition using Multimodal LLMs and Quality-Controlled TTS-Based Data Augmentation for Iberian Languages**".
+## Reproducing the augmentation workflow
 
-If you use this repository in your work, please cite the following paper:
+The commands below illustrate the MSP-Podcast → Spanish MEA voice configuration. They cover the augmentation stage. Reproducing the paper's main comparative scores also requires the original corpus splits, training configurations, other checkpoints and downstream training and evaluation code. This repository alone cannot regenerate all paper tables.
 
-**BibTeX:**
-```bibtex
-@inproceedings{bellver2025speech,
-  title     = {Speech Emotion Recognition using Multimodal LLMs and Quality-Controlled TTS-Based Data Augmentation for Iberian Languages},
-  author    = {Bellver-Soler, Jaime et al.},
-  year      = {2025},
-  booktitle = {},
-  publisher = {},
-}
+### 1. Environment
+
+Run from the repository root in a CUDA environment with access to the required models.
+
+```bash
+git clone https://github.com/jaimebs2/SpeechFactory.git
+cd SpeechFactory
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install tqdm jiwer scipy scikit-learn librosa inflect kanjize sudachipy phonemizer 'nemo_toolkit[asr]'
 ```
 
----
+These are starting dependencies, not a locked environment. Check access to the translation models listed in [translation_pipeline.py](src/pipeline/translation_pipeline.py), including Gemma and Llama. Install a [Fish Speech](https://github.com/fishaudio/fish-speech) revision compatible with [1.5 weights](https://huggingface.co/fishaudio/fish-speech-1.5) under `src/generator/fish_speech/`. Check the import and Hydra configuration paths in [fishspeechwrapper.py](src/generator/fishspeechwrapper.py).
 
-## 🔊 Example Generated Dataset
+Place the Fish Speech checkpoint files, including `firefly-gan-vq-fsq-8x1024-21hz-generator.pth`, in `models_weights/fish-speech-1.5/`. For combined SER evaluation use `models_weights/whisper-ser-iemocap_meacorpus/whisper-ser-iemocap_meacorpus.ckpt`. The full evaluation loop also references separate IEMOCAP and MEA-Corpus checkpoints. Supply those or restrict `ser_paths` to the available checkpoint and report that subset.
 
-You can explore a sample dataset generated with SpeechFactory on HuggingFace🤗:
+### 2. Source data
 
-SER-MSPMEA-Spanish Database: Combines MSPPodcast with MEACorpus. Download the spanish synthetic audios [here](https://huggingface.co/datasets/jaimebellver/SER-MSPMEA-Spanish).
-
-## ✨ SER Model Weights
-
-The custom Speech-Emotion-Recognition (SER) model developed and used in our paper is available on HuggingFace🤗. You can download the pretrained weights and configuration files [here](https://huggingface.co/jaimebellver/whisper-large-v3-SER).
-
-## 🗂️ Repository layout
-
-```
-SpeechFactory/
-├── config/
-│   └── config.ini              # Paths to raw & processed data
-├── requirements.txt            # Python dependencies
-├── model_weights/              # (You must create this) Checkpoints go here
-├── src/
-│   ├── asr/                    # Optional ASR utilities
-│   ├── denoiser/               # Optional audio denoising
-│   ├── embedders/              # Embedding utils for emotion features
-│   ├── evaluator/
-│   │   └── WIFER-HACER/         # Speech-to-Motion Recognition model files used in the paper; replaceable
-│   ├── translator/             # Translation logic
-│   ├── tts/                    # TTS synthesis engines
-│   ├── generator/
-│   │   ├── phish-speech/        # Cloned FishSpeech repo
-│   │   └── fish_speech_wrapper.py  # Wrapper to interact with FishSpeech
-│   └── pipeline/
-│       ├── translations_pipeline.py   # → Step 1: text translation
-│       └── tts_pipeline.py           # → Step 2: TTS synthesis
-```  
-
-### Key folders
-| Folder / file | Purpose |
-|---------------|---------|
-| **`config/config.ini`** | Two required keys:<br>`CSV_PATH` → root folder containing CSVs for each raw database.<br>`FILES_PATH` → root folder with processed Emobox JSON/JSON-CLI data. |
-| **`src/`** | Core Python code. Important sub-packages: `asr`, `denoiser`, `translator`, `tts`, `embedders`, `generator` (contains phish-speech). |
-| **`src/pipeline/`** | Orchestrates the full pipeline: translation & TTS. |
-| **`src/generator/phish-speech/`** | Clone of [FishSpeech](https://github.com/fishaudio/fish-speech). Used via wrapper `fish_speech_wrapper.py`. Not optimised, but functional. |
-
-## 📊 Data setup
-
-Configure **`config/config.ini`**:
+Obtain authorized copies of MSP-Podcast and MEA-Corpus. Set the following in `config/config.ini`:
 
 ```ini
 [DATA]
-CSV_PATH   = /absolute/path/to/raw_csvs
-FILES_PATH = /absolute/path/to/processed_databases
+CSV_PATH = /absolute/path/to/csvs
+FILES_PATH = /absolute/path/to/audio
 ```
 
-The `CSV_PATH` directory must contain a `.csv` file per source database, named accordingly (e.g. `meacorpus.csv`, `mspodcast.csv`, etc).
+Prepare `msppodcast.csv` and `meacorpus.csv` with columns `audio_path,emotion,transcription,fold,split`. Use matching emotion labels and numeric folds. For the example use fold 1 and split `train`. The [data loader](src/data/data_module.py) expands `msppodcast/example.wav` to `msppodcast/Audio/example.wav` under FILES_PATH. Check that the resulting paths exist.
 
-Each CSV must include the following **columns**:
+### 3. Translate English transcripts into Spanish
 
-| Column         | Description |
-|----------------|-------------|
-| `audio_path`   | Relative path to the `.wav` file. Use format: `<database_name>/<filename>.wav` |
-| `emotion`      | Emotion label (e.g., `angry`, `sad`, `neutral`, etc.) |
-| `transcription`| Text transcription of the audio |
-| `fold`         | (Optional) Numeric fold ID, if dataset includes folds. Omit or use 1 if not applicable. |
-| `split`        | Data split: `train`, `valid`, or `test` |
+For a fresh run, initialize the translation history once. Preserve existing rows on resumed runs. Adjust the hard-coded MSP-Podcast resume path in the translation script to match FILES_PATH.
 
----
-
-## 🏃‍♀️ Quick start
-
-### 1. Clone & install
 ```bash
-# Clone your fork (or the upstream repo)
-git clone https://github.com/your-username/SpeechFactory.git
-cd SpeechFactory
-
-# Create a virtual environment (recommended)
-python -m venv .venv
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
+mkdir -p out/evaluation/translations
+history_csv=out/evaluation/translations/msppodcast_es.csv
+if [ ! -e "$history_csv" ]; then printf 'audio_path,translation\n' > "$history_csv"; fi
+python -m src.pipeline.translation_pipeline \
+  --source_database msppodcast --source_language en \
+  --target_database meacorpus --target_language es \
+  --fold 1 --split train --device cuda:0
 ```
 
-### 2. Download model weights
-Place required checkpoints in the **`model_weights/`** folder (create if it doesn't exist).
+Check `out/evaluation/translations/msppodcast_meacorpus_es.csv` for nonempty `translation` values and exact matches between `audio_path` and the resolved MSP-Podcast paths.
 
-### 3. Prepare data files
-Ensure the structure under `CSV_PATH` and `FILES_PATH` follows the format described above.
+### 4. Synthesize and evaluate
 
----
+In the TTS script, **source** identifies the voice reference and **target** identifies the items being augmented. Start with one item.
 
-## 🛠️ Running the pipeline
-
-> **Tip:** All scripts accept `-h / --help` for argument details.
-
-### Step 1 – Translation
 ```bash
-python src/pipeline/translations_pipeline.py \
-    --reference_database   "msppodcast" \
-    --reference_language   "en" \
-    --target_database      "meacorpus" \
-    --target_language      "es"
+python -m src.pipeline.tts_pipeline \
+  --source_database meacorpus --source_language es \
+  --target_database msppodcast --target_language en \
+  --fold 1 --split train --device cuda:0 --limit 1 \
+  --wer_threshold 0.3 --cosine_similarity_threshold 0.7
 ```
-Creates translated transcriptions and stores them under the processed path (`FILES_PATH`).
 
-### Step 2 – TTS synthesis
-```bash
-python src/pipeline/tts_pipeline.py \
-    --reference_database   "meacorpus" \
-    --reference_language   "es" \
-    --target_database      "msppodcast" \
-    --target_language      "en"
+These thresholds are CLI defaults. Inspect accepted WAV files in `out/generation/tts/msppodcast_fishspeech/es_meacorpus/` and evaluation outputs in `out/evaluation/tts/msppodcast_fishspeech/es_meacorpus/`. Remove `--limit 1` for a full run. Record model revisions, splits, thresholds and sampling settings. Stochastic synthesis can change the accepted samples.
+
+## Citation
+
+```bibtex
+@article{bellver2026speech,
+  author = {Bellver-Soler, Jaime and Guragain, Anmol and Ramos-Varela, Samuel and Córdoba, Ricardo and D'Haro, Luis Fernando},
+  title = {Speech emotion recognition using multimodal {LLMs} and quality-controlled {TTS}-based data augmentation for {Iberian} languages},
+  journal = {Computer Speech \& Language},
+  volume = {99},
+  pages = {101927},
+  year = {2026},
+  doi = {10.1016/j.csl.2025.101927}
+}
 ```
-Voices the translated utterances using the selected emotional TTS voice. Saves output in parallel multilingual format.
 
----
+## License
 
-## 📋 Contact
-For questions, open an issue or contact: jaime.bellver@upm.es
+The project's original software is available under the [MIT License](LICENSE). Earlier grants under CC BY 4.0 remain in effect. External software, datasets, recordings and model weights retain their own terms. For example, Fish Speech 1.5 weights are marked CC BY-NC-SA 4.0 and Parselmouth uses the GPL. Review the applicable licenses before bundling dependencies or redistributing outputs. MEA-Corpus includes material sourced from YouTube.
 
----
-
-## 📜 License
-
-Released under **CC BY 4.0**. Attribution required for derivative works.
-Note: MEACorpus includes YouTube-sourced content — additional rights may apply.
-
----
-
-## 🙌 Acknowledgements
+## Acknowledgements
 
 Supported by:
 
@@ -168,3 +102,4 @@ Supported by:
 **Authors:** Jaime Bellver-Soler, Anmol Guragain, Samuel Ramos-Varela, Ricardo Córdoba, Luis Fernando D’Haro
 *Speech Technology and Machine Learning Group, Universidad Politécnica de Madrid*
 
+Questions: open an issue or contact jaime.bellver@upm.es.

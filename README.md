@@ -6,8 +6,8 @@ SpeechFactory provides translation, voice synthesis and quality evaluation scrip
 
 - **Software archive** — [all versions on Zenodo](https://doi.org/10.5281/zenodo.25481262) · [v1.0.0](https://doi.org/10.5281/zenodo.25481263) (21 December 2026).
 - [Journal article](https://doi.org/10.1016/j.csl.2025.101927) — Speech emotion recognition using multimodal LLMs and quality-controlled TTS-based data augmentation for Iberian languages. *Computer Speech & Language* **99** (2026), 101927.
-- [MSP-MEA Spanish](https://huggingface.co/datasets/jaimebellver/SER-MSPMEA-Spanish) — synthetic Spanish audio. Obtain the original emotion annotations separately from [MSP-Podcast](https://ecs.utdallas.edu/research/researchlabs/msp-lab/MSP-Podcast.html). Match files by their basename without the extension. The synthetic audio alone does not include the labels required for scoring.
-- [Whisper-large-v3-SER](https://huggingface.co/jaimebellver/whisper-large-v3-SER/tree/main) — the combined IEMOCAP + MEA-Corpus checkpoint. It is one of the evaluators used by the pipeline.
+- [MSP-MEA Spanish](https://huggingface.co/datasets/jaimebellver/SER-MSPMEA-Spanish) ([DOI 10.57967/hf/12636](https://doi.org/10.57967/hf/12636)) — synthetic Spanish audio. Obtain the original emotion annotations separately from [MSP-Podcast](https://ecs.utdallas.edu/research/researchlabs/msp-lab/MSP-Podcast.html). Match files by their basename without the extension. The synthetic audio alone does not include the labels required for scoring.
+- [Whisper-large-v3-SER](https://huggingface.co/jaimebellver/whisper-large-v3-SER/tree/main) ([DOI 10.57967/hf/12635](https://doi.org/10.57967/hf/12635)) — the combined IEMOCAP + MEA-Corpus checkpoint. It is one of the evaluators used by the pipeline.
 
 ## Reproducing the augmentation workflow
 
